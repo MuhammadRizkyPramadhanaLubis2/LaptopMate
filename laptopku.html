@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaptopMate — AI Recommendation System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #0e1521;
+    --surface2: #151e2e;
+    --border: rgba(255,255,255,0.07);
+    --accent: #7c6bff;
+    --accent2: #00e5c3;
+    --red: #ff6b6b;
+    --yellow: #fbbf24;
+    --text: #e8eaf0;
+    --muted: #7a8499;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 3rem;
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(7,11,20,0.88);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { font-family:'Syne',sans-serif; font-weight:800; font-size:1.4rem; }
+  .nav-logo span { color: var(--accent); }
+  .nav-pills { display:flex; gap:.5rem; align-items:center; }
+  .nav-pill {
+    font-size:.72rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+    border:1px solid var(--border); padding:.3rem .75rem; border-radius:100px; color:var(--muted);
+  }
+  .nav-pill.ai { border-color:rgba(124,107,255,.4); color:var(--accent); background:rgba(124,107,255,.08); }
+
+  /* HERO */
+  .hero { padding:5rem 3rem 2.5rem; max-width:1200px; margin:0 auto; }
+  .hero-eyebrow {
+    font-size:.78rem; font-weight:500; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--accent2); margin-bottom:1rem; display:flex; align-items:center; gap:.5rem;
+  }
+  .hero-eyebrow::before { content:''; display:inline-block; width:28px; height:2px; background:var(--accent2); }
+  .hero h1 {
+    font-family:'Syne',sans-serif; font-size:clamp(2.2rem,5vw,3.8rem); font-weight:800;
+    line-height:1.1; letter-spacing:-.04em; margin-bottom:1rem;
+  }
+  .hero h1 em {
+    font-style:normal;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .hero-sub { color:var(--muted); font-size:1rem; font-weight:300; max-width:520px; line-height:1.7; }
+
+  /* AI BADGE */
+  .ai-badge {
+    display:inline-flex; align-items:center; gap:.5rem; margin-top:1.2rem;
+    background:rgba(124,107,255,.1); border:1px solid rgba(124,107,255,.25);
+    border-radius:100px; padding:.4rem 1rem; font-size:.8rem; color:var(--accent);
+  }
+  .ai-badge::before { content:'🤖'; }
+
+  /* FILTER BAR */
+  .filter-bar {
+    background:var(--surface); border:1px solid var(--border); border-radius:20px;
+    padding:1.8rem 2rem; max-width:1200px; margin:0 auto 3rem;
+    display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:1.2rem; align-items:end;
+  }
+  .filter-group label {
+    display:block; font-size:.72rem; font-weight:500; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--muted); margin-bottom:.6rem;
+  }
+  .filter-group select {
+    width:100%; background:var(--surface2); border:1px solid var(--border);
+    color:var(--text); border-radius:10px; padding:.75rem 1rem;
+    font-family:'DM Sans',sans-serif; font-size:.95rem; outline:none; cursor:pointer;
+    transition:border-color .2s; appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a8499' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 1rem center; padding-right:2.5rem;
+  }
+  .filter-group select:focus { border-color:var(--accent); }
+  .filter-group input[type=range] {
+    width:100%; accent-color:var(--accent); background:transparent; border:none; padding:.4rem 0; cursor:pointer;
+  }
+  .range-val { font-size:.9rem; color:var(--accent); font-weight:600; margin-top:.35rem; }
+  .btn-cari {
+    background:var(--accent); color:#fff; border:none; border-radius:12px;
+    padding:.85rem 1.8rem; font-family:'Syne',sans-serif; font-size:1rem; font-weight:700;
+    cursor:pointer; transition:all .2s; white-space:nowrap; position:relative;
+  }
+  .btn-cari:hover { background:#6656e0; transform:translateY(-2px); box-shadow:0 8px 24px rgba(124,107,255,.35); }
+  .btn-cari:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+  .spinner {
+    display:none; width:16px; height:16px; border:2px solid rgba(255,255,255,.3);
+    border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; margin-right:.5rem;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* CAT TABS */
+  .cat-tabs {
+    display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1.5rem;
+    max-width:1200px; margin-left:auto; margin-right:auto; padding:0 1rem;
+  }
+  .cat-tab {
+    padding:.45rem 1.1rem; border-radius:100px; border:1px solid var(--border);
+    background:var(--surface); color:var(--muted); font-size:.85rem; font-weight:500;
+    cursor:pointer; transition:all .2s;
+  }
+  .cat-tab:hover, .cat-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* SECTION */
+  .section { max-width:1200px; margin:0 auto 4rem; padding:0 1rem; }
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; }
+  .section-title { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:700; letter-spacing:-.02em; }
+  .badge {
+    display:inline-block; background:rgba(124,107,255,.15); color:var(--accent);
+    border-radius:6px; padding:.15rem .55rem; font-size:.75rem; font-weight:600; margin-left:.5rem; vertical-align:middle;
+  }
+  .slide-nav { display:flex; gap:.5rem; }
+  .slide-btn {
+    width:36px; height:36px; border-radius:50%; border:1px solid var(--border);
+    background:var(--surface); color:var(--muted); display:flex; align-items:center;
+    justify-content:center; cursor:pointer; transition:all .2s; font-size:1rem;
+  }
+  .slide-btn:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* SLIDESHOW */
+  .slideshow-wrap { overflow:hidden; position:relative; }
+  .slideshow-track { display:flex; gap:1.2rem; transition:transform .45s cubic-bezier(.25,.46,.45,.94); }
+
+  /* LAPTOP CARD */
+  .lap-card {
+    flex:0 0 calc(33.33% - .8rem); min-width:280px;
+    background:var(--surface); border:1px solid var(--border); border-radius:18px;
+    padding:1.6rem; position:relative; overflow:hidden; transition:border-color .3s, transform .3s;
+  }
+  .lap-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); opacity:0; transition:opacity .3s;
+  }
+  .lap-card:hover { border-color:rgba(124,107,255,.4); transform:translateY(-4px); }
+  .lap-card:hover::before { opacity:1; }
+  .card-brand { display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--accent2); margin-bottom:.6rem; }
+  .card-name { font-family:'Syne',sans-serif; font-size:1.05rem; font-weight:700; line-height:1.3; margin-bottom:.4rem; }
+  .card-tagline { font-size:.82rem; color:var(--muted); margin-bottom:1.2rem; font-style:italic; }
+  .specs-grid { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin-bottom:1.2rem; }
+  .spec-item { background:var(--surface2); border-radius:8px; padding:.5rem .7rem; }
+  .spec-label { font-size:.65rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:.2rem; }
+  .spec-value { font-size:.85rem; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card-footer { display:flex; align-items:center; justify-content:space-between; padding-top:1rem; border-top:1px solid var(--border); }
+  .card-price { font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:800; color:var(--accent); }
+  .card-price span { font-size:.75rem; color:var(--muted); font-weight:400; }
+  .sim-badge {
+    font-size:.72rem; font-weight:700; background:rgba(0,229,195,.12); color:var(--accent2);
+    border:1px solid rgba(0,229,195,.25); border-radius:100px; padding:.25rem .7rem;
+  }
+
+  /* DOTS */
+  .slide-dots { display:flex; justify-content:center; gap:6px; margin-top:1.2rem; }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--border); transition:all .3s; cursor:pointer; }
+  .dot.active { background:var(--accent); width:18px; border-radius:3px; }
+
+  /* RESULTS */
+  .results-header { display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+  .results-count { font-size:.85rem; color:var(--muted); }
+  .results-count strong { color:var(--text); font-family:'Syne',sans-serif; }
+  .results-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem; }
+  .result-card { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:1.6rem; transition:border-color .3s, transform .3s; }
+  .result-card:hover { border-color:rgba(124,107,255,.35); transform:translateY(-3px); }
+
+  /* STATS */
+  .stats-section { max-width:1200px; margin:0 auto 4rem; padding:0 1rem; }
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:2rem; }
+  .stat-box { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.2rem 1.4rem; }
+  .stat-val { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; color:var(--accent); }
+  .stat-lbl { font-size:.78rem; color:var(--muted); margin-top:.2rem; }
+  .bar-chart { display:flex; flex-direction:column; gap:.6rem; }
+  .bar-row { display:flex; align-items:center; gap:.8rem; font-size:.82rem; }
+  .bar-label { width:70px; text-align:right; color:var(--muted); flex-shrink:0; font-size:.78rem; }
+  .bar-track { flex:1; background:var(--surface2); border-radius:100px; height:8px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:100px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width 1s ease; }
+  .bar-count { color:var(--muted); font-size:.75rem; flex-shrink:0; width:28px; }
+  .charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-top:1.5rem; }
+  .chart-box { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.4rem; }
+  .chart-title { font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700; margin-bottom:1rem; }
+
+  /* EMPTY / ERROR */
+  .empty-state { text-align:center; padding:3rem; color:var(--muted); grid-column:1/-1; }
+  .empty-state .emoji { font-size:2.5rem; margin-bottom:1rem; }
+
+  /* LOADING SKELETON */
+  @keyframes shimmer { 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+  .skel {
+    background:linear-gradient(90deg,var(--surface) 25%,var(--surface2) 50%,var(--surface) 75%);
+    background-size:800px 100%;
+    animation:shimmer 1.5s infinite;
+    border-radius:8px;
+  }
+
+  .divider { max-width:1200px; margin:0 auto 3rem; height:1px; background:var(--border); }
+
+  /* METHOD SECTION */
+  .method-section { max-width:1200px; margin:0 auto 4rem; padding:0 1rem; }
+  .method-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; }
+  .method-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.4rem; }
+  .method-icon { font-size:1.8rem; margin-bottom:.8rem; }
+  .method-title { font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700; margin-bottom:.5rem; }
+  .method-desc { font-size:.82rem; color:var(--muted); line-height:1.6; }
+
+  @media(max-width:900px) {
+    nav{padding:1rem 1.2rem;}
+    .hero{padding:3rem 1.2rem 2rem;}
+    .filter-bar{grid-template-columns:1fr 1fr;padding:1.2rem;margin:0 1rem 2rem;}
+    .btn-cari{grid-column:1/-1;}
+    .lap-card{flex:0 0 85%;}
+    .results-grid{grid-template-columns:1fr;}
+    .stats-grid{grid-template-columns:1fr 1fr;}
+    .method-cards{grid-template-columns:1fr 1fr;}
+    .charts-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Laptop<span>Mate</span></div>
+  <div class="nav-pills">
+    <span class="nav-pill ai">AI-Powered</span>
+    <span class="nav-pill" id="total-pill">— laptops</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">TEMUKAN LAPTOP IMPIANMU TANPA RIBET</div>
+  <h1>Cari Laptop<br><em>Dengan LaptopMateAI</em></h1>
+  <p class="hero-sub">Bingung pilih laptop? Beritahu kami kebutuhan dan budget-mu, biar AI kami yang pilihkan laptop paling cocok dan terbaik secara instan.</p>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <div class="filter-group">
+    <label> Kebutuhan Utama</label>
+    <select id="f-usage" onchange="loadSlideshow(this.value)">
+      <option value="Gaming">🎮 Gaming</option>
+      <option value="Editing">🎨 Editing</option>
+      <option value="Coding">💻 Coding</option>
+      <option value="Office">📁 Office</option>
+      <option value="AI Training">🤖 AI Training</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label> Budget Maksimum</label>
+    <input type="range" id="f-budget" min="200" max="6100" value="1500" step="50"
+           oninput="document.getElementById('budget-val').textContent='€'+Number(this.value).toLocaleString()">
+    <div class="range-val" id="budget-val">€1,500</div>
+  </div>
+  <div class="filter-group">
+    <label> Jumlah Ditampilkan</label>
+    <select id="f-count">
+      <option value="3">3 laptop</option>
+      <option value="6" selected>6 laptop</option>
+      <option value="9">9 laptop</option>
+      <option value="12">12 laptop</option>
+      <option value="15">15 laptop</option>
+      <option value="20">20 laptop</option>
+      <option value="30">30 laptop</option>
+      <option value="1275">All</option>
+    </select>
+  </div>
+  <button class="btn-cari" id="btn-cari" onclick="runRecommend()">
+    <span class="spinner" id="search-spinner"></span>
+    🔍 Cari Sekarang
+  </button>
+</div>
+
+<!-- CAT TABS -->
+<div class="cat-tabs" id="cat-tabs">
+  <div class="cat-tab active" data-cat="Gaming" onclick="switchTab('Gaming')">🎮 Gaming</div>
+  <div class="cat-tab" data-cat="Editing" onclick="switchTab('Editing')">🎨 Editing</div>
+  <div class="cat-tab" data-cat="Coding" onclick="switchTab('Coding')">💻 Coding</div>
+  <div class="cat-tab" data-cat="Office" onclick="switchTab('Office')">📁 Office</div>
+  <div class="cat-tab" data-cat="AI Training" onclick="switchTab('AI Training')">🤖 AI Training</div>
+</div>
+
+<!-- SLIDESHOW -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-title">Pilihan Unggulan Kami <span class="badge" id="slide-badge">Gaming</span></div>
+    <div class="slide-nav">
+      <button class="slide-btn" onclick="slidePrev()">←</button>
+      <button class="slide-btn" onclick="slideNext()">→</button>
+    </div>
+  </div>
+  <div class="slideshow-wrap">
+    <div class="slideshow-track" id="slideshow-track">
+      <!-- Skeleton loaders -->
+      <div class="lap-card" style="flex:0 0 calc(33.33% - .8rem)">
+        <div class="skel" style="height:14px;width:60px;margin-bottom:10px"></div>
+        <div class="skel" style="height:18px;width:90%;margin-bottom:8px"></div>
+        <div class="skel" style="height:12px;width:70%;margin-bottom:20px"></div>
+        <div class="specs-grid"><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div></div>
+      </div>
+      <div class="lap-card" style="flex:0 0 calc(33.33% - .8rem)">
+        <div class="skel" style="height:14px;width:60px;margin-bottom:10px"></div>
+        <div class="skel" style="height:18px;width:90%;margin-bottom:8px"></div>
+        <div class="skel" style="height:12px;width:70%;margin-bottom:20px"></div>
+        <div class="specs-grid"><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div></div>
+      </div>
+      <div class="lap-card" style="flex:0 0 calc(33.33% - .8rem)">
+        <div class="skel" style="height:14px;width:60px;margin-bottom:10px"></div>
+        <div class="skel" style="height:18px;width:90%;margin-bottom:8px"></div>
+        <div class="skel" style="height:12px;width:70%;margin-bottom:20px"></div>
+        <div class="specs-grid"><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-dots" id="slide-dots"></div>
+</div>
+
+<div class="divider"></div>
+
+<!-- AI METHOD EXPLANATION -->
+<div class="method-section">
+  <div class="section-title" style="margin-bottom:1.2rem">Mengapa Memilih Laptop di LaptopKu?</div>
+  <div class="method-cards">
+    <div class="method-card">
+      <div class="method-title">Pencarian Pintar, Bukan Tebakan</div>
+      <div class="method-desc">Kami menganalisis spesifikasi asli dari ribuan data laptop secara objektif, bukan berdasarkan iklan atau tren semata.</div>
+    </div>
+    <div class="method-card">
+      <div class="method-title">Sesuai Kantong Kamu</div>
+      <div class="method-desc">Tinggal sebutkan budget maksimummu, dan kami akan mencarikan laptop dengan performa paling maksimal di kelas harga tersebut.</div>
+    </div>
+    <div class="method-card">
+      <div class="method-title">Paham Kebutuhanmu</div>
+      <div class="method-desc">Mau buat gaming berat, editing video, coding, atau sekadar ketik-ketik tugas? AI akan memilah komponen (GPU, RAM, CPU) yang paling pas.</div>
+    </div>
+    <div class="method-card">
+      <div class="method-title">Cepat & Tanpa Ribet</div>
+      <div class="method-desc">Tidak perlu pusing membandingkan kode prosesor atau angka-angka teknis yang rumit. Cukup satu klik, beres!</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- RESULTS -->
+<div class="section">
+  <div class="results-header">
+    <div class="section-title">Hasil Rekomendasi LaptopMate</div>
+    <div class="results-count" id="results-count">Klik <strong>"Cari Sekarang"</strong> untuk memulai</div>
+  </div>
+  <div class="results-grid" id="results-grid">
+    <div class="empty-state">
+      <div class="emoji">💻</div>
+      <p>Pilih kebutuhan & budget, lalu klik <strong>Cari Sekarang</strong></p>
+      <p style="font-size:.8rem;margin-top:.5rem">LaptopMate akan merekomendasikan laptop yang sesuai dengan kebutuhanmu</p>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- STATS SECTION -->
+<div class="stats-section">
+  <div class="section-title" style="margin-bottom:1.5rem">Statistik Tipe Laptop Yang Beredar Saat Ini</div>
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-box"><div class="stat-val" style="color:var(--accent)">—</div><div class="stat-lbl">Total Tipe Laptop</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--accent2)">—</div><div class="stat-lbl">Rata-rata Harga (€)</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--yellow)">—</div><div class="stat-lbl">Harga Minimum (€)</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--red)">—</div><div class="stat-lbl">Harga Maksimum (€)</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-box">
+      <div class="chart-title">Top Brand</div>
+      <div class="bar-chart" id="brand-chart"></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Tipe Laptop</div>
+      <div class="bar-chart" id="type-chart"></div>
+    </div>
+  </div>
+</div>
+
+<footer style="text-align:center;padding:2rem;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border);margin-top:2rem">
+  LaptopMate · Copyright 2026 · Dibuat Oleh Tim Rizky-Vaidon-Ilman
+</footer>
+
+<script>
+// ── CONFIG
+const API_BASE = 'http://localhost:5000';
+
+// ── SLIDESHOW STATE
+let slideIndex = 0;
+let autoTimer  = null;
+let slideshowData = {};
+
+// ── INIT
+document.addEventListener('DOMContentLoaded', () => {
+  loadSlideshow('Gaming');
+  loadStats();
+});
+
+// ══════════════════════════════════════
+// SLIDESHOW
+// ══════════════════════════════════════
+function switchTab(cat) {
+  document.querySelectorAll('.cat-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === cat));
+  document.getElementById('f-usage').value = cat;
+  loadSlideshow(cat);
+}
+
+async function loadSlideshow(cat) {
+  document.getElementById('slide-badge').textContent = cat;
+  clearInterval(autoTimer);
+
+  // Use cache if available
+  if (slideshowData[cat]) {
+    renderSlideshow(slideshowData[cat], cat);
+    return;
+  }
+
+  try {
+    const res  = await fetch(`${API_BASE}/slideshow/${encodeURIComponent(cat)}`);
+    const data = await res.json();
+    slideshowData[cat] = data.results;
+    renderSlideshow(data.results, cat);
+  } catch (e) {
+    document.getElementById('slideshow-track').innerHTML =
+      `<div class="lap-card" style="flex:0 0 100%;text-align:center;padding:3rem">
+        <div style="font-size:1.5rem;margin-bottom:.5rem">⚠️</div>
+        <p style="color:var(--muted)">Tidak bisa terhubung ke server Flask.<br>
+        Pastikan <code style="color:var(--accent)">python app.py</code> sudah berjalan.</p>
+      </div>`;
+  }
+}
+
+function renderSlideshow(laptops, cat) {
+  slideIndex = 0;
+  const track = document.getElementById('slideshow-track');
+  track.innerHTML = laptops.map((l, i) => buildCard(l, i, cat)).join('');
+  updateSlidePos();
+  buildDots(laptops.length);
+  startAutoSlide();
+}
+
+function buildCard(l, idx, cat) {
+  const simPct = Math.round(l.similarity * 100);
+  return `
+    <div class="lap-card">
+      <span class="card-brand">${l.company}</span>
+      <div class="card-name">${l.product}</div>
+      <div class="card-tagline">"${l.tagline}"</div>
+      <div class="specs-grid">
+        <div class="spec-item"><div class="spec-label">GPU</div><div class="spec-value" title="${l.gpu}">${l.gpu}</div></div>
+        <div class="spec-item"><div class="spec-label">RAM</div><div class="spec-value">${l.ram} GB</div></div>
+        <div class="spec-item"><div class="spec-label">CPU</div><div class="spec-value" title="${l.cpu}">${l.cpu} ${l.freq}GHz</div></div>
+        <div class="spec-item"><div class="spec-label">Storage</div><div class="spec-value">${l.memory}</div></div>
+        <div class="spec-item"><div class="spec-label">Layar</div><div class="spec-value">${l.screen}"</div></div>
+        <div class="spec-item"><div class="spec-label">Berat</div><div class="spec-value">${l.weight} kg</div></div>
+      </div>
+      <div class="card-footer">
+        <div class="card-price">€${l.price.toLocaleString('de-DE',{minimumFractionDigits:0})} <span>EUR</span></div>
+        <div class="sim-badge" title="Cosine Similarity Score">Sim ${simPct}%</div>
+      </div>
+    </div>`;
+}
+
+function updateSlidePos() {
+  const track = document.getElementById('slideshow-track');
+  if (!track.children.length) return;
+  const w = track.children[0].offsetWidth + 19;
+  track.style.transform = `translateX(-${slideIndex * w}px)`;
+  buildDots(track.children.length);
+}
+
+function slideNext() {
+  const track = document.getElementById('slideshow-track');
+  const vis   = window.innerWidth < 900 ? 1 : 3;
+  slideIndex  = Math.min(slideIndex + 1, Math.max(0, track.children.length - vis));
+  updateSlidePos();
+}
+function slidePrev() {
+  slideIndex = Math.max(slideIndex - 1, 0);
+  updateSlidePos();
+}
+
+function buildDots(total) {
+  const vis  = window.innerWidth < 900 ? 1 : 3;
+  const n    = Math.max(1, total - vis + 1);
+  const wrap = document.getElementById('slide-dots');
+  wrap.innerHTML = Array.from({length:n}, (_,i) =>
+    `<div class="dot${i===slideIndex?' active':''}" onclick="goSlide(${i})"></div>`
+  ).join('');
+}
+function goSlide(i) { slideIndex = i; updateSlidePos(); }
+
+function startAutoSlide() {
+  clearInterval(autoTimer);
+  autoTimer = setInterval(slideNext, 4000);
+  const track = document.getElementById('slideshow-track');
+  track.onmouseenter = () => clearInterval(autoTimer);
+  track.onmouseleave = () => startAutoSlide();
+}
+
+// ══════════════════════════════════════
+// RECOMMEND (Flask API)
+// ══════════════════════════════════════
+async function runRecommend() {
+  const usage  = document.getElementById('f-usage').value;
+  const budget = parseFloat(document.getElementById('f-budget').value);
+  const topN   = parseInt(document.getElementById('f-count').value);
+  const btn    = document.getElementById('btn-cari');
+  const spin   = document.getElementById('search-spinner');
+
+  btn.disabled = true;
+  spin.style.display = 'inline-block';
+
+  try {
+    const res  = await fetch(`${API_BASE}/recommend`, {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({usage, budget, top_n: topN})
+    });
+    const data = await res.json();
+    renderResults(data);
+    // Update slideshow to same category
+    loadSlideshow(usage);
+    switchTab(usage);
+    setTimeout(() => document.getElementById('results-grid').scrollIntoView({behavior:'smooth',block:'start'}), 300);
+  } catch (e) {
+    document.getElementById('results-count').textContent = '';
+    document.getElementById('results-grid').innerHTML = `
+      <div class="empty-state">
+        <div class="emoji">⚠️</div>
+        <p>Tidak bisa terhubung ke server Flask.</p>
+        <p style="margin-top:.5rem;font-size:.82rem">Jalankan: <code style="color:var(--accent);background:var(--surface2);padding:.2rem .5rem;border-radius:5px">python app.py</code></p>
+      </div>`;
+  } finally {
+    btn.disabled = false;
+    spin.style.display = 'none';
+  }
+}
+
+function renderResults(data) {
+  const countEl = document.getElementById('results-count');
+  const grid    = document.getElementById('results-grid');
+
+  if (!data.results || data.results.length === 0) {
+    countEl.innerHTML = `<strong>0</strong> hasil ditemukan`;
+    grid.innerHTML = `<div class="empty-state"><div class="emoji">😕</div><p>${data.message || 'Tidak ada laptop yang cocok. Coba naikkan budget.'}</p></div>`;
+    return;
+  }
+
+  countEl.innerHTML = `Berikut adalah <strong>${data.results.length}</strong> laptop terbaik untuk <strong>${data.usage}</strong> dengan Budget ≤ €${Number(data.budget).toLocaleString()}`;
+  grid.innerHTML = data.results.map((l, i) => buildCard(l, i, data.usage)).join('');
+}
+
+// ══════════════════════════════════════
+// STATS
+// ══════════════════════════════════════
+async function loadStats() {
+  try {
+    const res  = await fetch(`${API_BASE}/stats`);
+    const data = await res.json();
+    renderStats(data);
+    document.getElementById('total-pill').textContent = `${data.total.toLocaleString()} laptops`;
+  } catch (e) {
+    // Stats unavailable — silent fail
+    document.getElementById('total-pill').textContent = '1.275 laptops';
+  }
+}
+
+function renderStats(data) {
+  // Stat boxes
+  const ps = data.price_stats;
+  const boxes = document.querySelectorAll('#stats-grid .stat-box .stat-val');
+  if (boxes.length >= 4) {
+    boxes[0].textContent = data.total.toLocaleString();
+    boxes[1].textContent = `€${Math.round(ps.mean).toLocaleString()}`;
+    boxes[2].textContent = `€${Math.round(ps.min).toLocaleString()}`;
+    boxes[3].textContent = `€${Math.round(ps.max).toLocaleString()}`;
+  }
+
+  // Brand chart
+  renderBarChart('brand-chart', data.brand_dist, Object.values(data.brand_dist)[0]);
+  // Type chart
+  renderBarChart('type-chart', data.type_dist, Object.values(data.type_dist)[0]);
+}
+
+function renderBarChart(id, obj, maxVal) {
+  const el = document.getElementById(id);
+  el.innerHTML = Object.entries(obj).slice(0, 8).map(([k, v]) => `
+    <div class="bar-row">
+      <span class="bar-label">${k}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(v/maxVal*100).toFixed(1)}%"></div></div>
+      <span class="bar-count">${v}</span>
+    </div>`).join('');
+}
+
+window.addEventListener('resize', updateSlidePos);
+</script>
+</body>
+</html>
